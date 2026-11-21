@@ -13,8 +13,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
-      - if: github.event_name == 'workflow_dispatch'
-        run: python fetch_data.py data/raw
-      - if: github.event_name == 'workflow_dispatch'
-        run: python -m yci.build --data-dir data/raw --output artifacts
+      - uses: actions/cache@v4
+        with:
+          path: data/datasets
+          key: kaggle-india-115-f67b85ff02f9354a073353c1902ae81062
+      - run: python fetch_data.py data/raw
+      - run: python -m yci.build --data-dir data/raw --output artifacts
       - run: python -m pytest -q

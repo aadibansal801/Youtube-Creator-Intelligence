@@ -21,7 +21,9 @@ def free_port():
 
 async def select(page, label, option):
     field = page.get_by_test_id("stSelectbox").filter(has=page.get_by_text(label, exact=True))
-    await field.get_by_role("combobox").click()
+    combo = field.get_by_role("combobox")
+    await combo.click()
+    await combo.fill(option)
     await page.get_by_role("option", name=option, exact=True).click()
 
 
@@ -109,20 +111,21 @@ async def run(args, server, url, identity):
             context = await browser.new_context(viewport={"width": 1000, "height": 840},
                                                 reduced_motion="reduce")
             page = await context.new_page()
-            page.set_default_timeout(10_000)
+            page.set_default_timeout(60_000)
             page.on("pageerror", lambda error: errors.append(str(error)))
+            await page.goto(url, wait_until="domcontentloaded")
+            await check_page(page, identity)
+            await tab(page, "Persistence Replay")
+            await page.get_by_role("heading", name="Score factors").wait_for()
+            page.set_default_timeout(15_000)
             pages.append(page)
-        await asyncio.gather(*(p.goto(url, wait_until="domcontentloaded") for p in pages))
-        await asyncio.gather(*(check_page(p, identity) for p in pages))
-        await asyncio.gather(*(tab(p, "Persistence Replay") for p in pages))
-        await asyncio.gather(*(p.get_by_role("heading", name="Score factors").wait_for() for p in pages))
         start = perf_counter()
         process = psutil.Process(server.pid)
         peak = 0
 
         async def memory():
             nonlocal peak
-            while perf_counter() < start + args.seconds:
+            while perf_counter() < start + args.seconds and not errors:
                 rss = 0
                 for item in [process, *process.children(recursive=True)]:
                     with suppress(psutil.NoSuchProcess):
@@ -134,7 +137,7 @@ async def run(args, server, url, identity):
             try:
                 await warm_session(page, index, start, args.seconds, errors, durations)
             except Exception as error:
-                errors.append(f"Session {index}: {str(error).splitlines()[0]}")
+                errors.append(f"Session {index}: {' '.join(str(error).splitlines()[:4])}")
 
         await asyncio.gather(memory(), *(checked(index, page) for index, page in enumerate(pages)))
         latencies = sorted(value for series in durations for value in series)

@@ -52,10 +52,16 @@ def test_export_metrics_and_complete_history(real_release):
     assert release.evidence["audit"]["eligible_videos"] == 8802
     assert len(release.replays) == 1033
     assert release.evidence["forecast"]["evaluation"]["B2"]["ap"] == pytest.approx(.591, abs=.005)
-    assert any(row["count"] == 0 for row in release.weeks)
+    assert any(row["count"] is None and row["reason"] == "incomplete_week" for row in release.weeks)
     assert any((row["momentum"] or 0) < 0 for row in release.weeks)
     rows = [r for r in release.weeks if r["week_start"] == "2018-06-04" and r["reason"] == "eligible"]
     assert [(r["count"], r["contributors"]) for r in rows] == [(23, 20)]
+
+
+def test_empty_radar_renders():
+    app = AppTest.from_string("from app import radar_page; radar_page({}, {})", default_timeout=25).run()
+    assert not app.exception
+    assert "no display weeks" in app.info[0].value
 
 
 def test_app_from_portable_release_and_filters(tmp_path, real_release):
@@ -96,6 +102,10 @@ def test_cold_failure_pinning_and_rollback(tmp_path, real_release):
     assert path.name in app.caption[1].value
     activate(output, path.name)
     assert get_current(output).manifest["release_id"] == path.name
+    restored = tmp_path / "restored"
+    shutil.copytree(top, restored)
+    restarted = AppTest.from_file(str(restored / "app.py"), default_timeout=25).run()
+    assert not restarted.exception and path.name in restarted.caption[1].value
 
     mixed = output / "releases" / second / "topic_week.csv"
     mixed.write_bytes(mixed.read_bytes() + b"\n")
