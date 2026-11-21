@@ -1,0 +1,51 @@
+{
+  "fit_before": "2018-02-05",
+  "fit_rows": 7227,
+  "assigned_after": 7741,
+  "observed_after": 8756,
+  "fit_similarity_floor": 0.07910458932949824,
+  "clusters": 36,
+  "reviewed_topics": 11,
+  "reviewed_assignments_after": 2393,
+  "full_display_weeks": 12,
+  "weeks_with_rising_cards": 12,
+  "appearances_by_topic": {
+    "Bigg Boss": 3,
+    "Pawan Kalyan and Telugu entertainment": 2,
+    "Tamil cinema news and commentary": 6,
+    "Film trailers": 8,
+    "TV serial previews": 7,
+    "Kannada news and entertainment": 3,
+    "Regional film reviews and promotion": 6,
+    "Punjabi music releases": 7,
+    "TV serial highlights": 5,
+    "Competitive exam current affairs": 8,
+    "Malayalam cinema news": 5
+  },
+  "latest_example": {
+    "week": "2018-06-04",
+    "cards": [
+      {
+        "topic": 5,
+        "name": "Bigg Boss",
+        "count": 7,
+        "names": 6,
+        "momentum": 0.540297867351105
+      },
+      {
+        "topic": 10,
+        "name": "Tamil cinema news and commentary",
+        "count": 11,
+        "names": 9,
+        "momentum": 0.45632897067842265
+      },
+      {
+        "topic": 12,
+        "name": "Film trailers",
+        "count": 23,
+        "names": 20,
+        "momentum": 0.35853742157165175
+      }
+    ]
+  }
+}

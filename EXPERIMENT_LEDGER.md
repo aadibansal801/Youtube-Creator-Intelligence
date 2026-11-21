@@ -1,0 +1,12 @@
+# Retrospective experiment ledger
+
+The preflight inspected the later historical evaluation with a missing-day-only guard before applying the 100-valid-row daily floor. The final policy treats eight missing and three thin days as unusable. Both runs use the version 115 India hashes and the same prediction target, temporal model and feature definitions.
+
+- Missing-day-only sensitivity. 10,926 eligible videos. Later B1 AP 0.538410 and B2 AP 0.605472. The implementation recomputes these values in each full build.
+- Revision 2 coverage policy. 8,802 eligible videos and 1,033 later cases, including 268 positives. Later B1 AP 0.520566 and B2 AP 0.590883. The implemented benchmark reproduces the preflight. The difference is 0.070317 with a paired 1,200-sample channel-name interval of 0.027671 to 0.116092.
+- The development constant baseline uses one prevalence from the earliest fold’s training data across the pooled validation set. This preserves the specified no-skill AP of 755/3,158. Fold diagnostics use each fold’s own training prevalence. All evaluation metrics are recomputed from exported predictions.
+- Future tuning belongs in development folds. The retrospective benchmark and channel-name interval apply to this inspected historical period and selected pipeline. An independent generalization claim needs an unused population.
+
+The taxonomy fitted 7,227 titles and assigned 7,741 of 8,756 post-fit records above the similarity floor, matching the preflight. Post-fit review evaluated 20 examples for each of the 11 provisional labels, including five low-similarity assignments per label. Two broadened labels cleared 16/20. Nine move to Other due to mixed subject matter, out-of-scope content or unresolved language judgments. The accepted labels cover 552 post-fit entrants and qualify across 11 weeks. June 4–10 remains the demo week with 23 screen-preview/trailer entrants from 20 distinct channel-name values.
+
+The bound judgments and confusion notes are in [topics_reviewed.json](configs/topics_reviewed.json). The build regenerates the ordered private sample ledger with source examples in `.scratch/build/<release_id>/review.json`. It also writes ordered split membership beside the private review. Public evidence contains aggregate review results and membership hashes. The original preflight [forecast evidence](preflight/forecast_evidence.json) and [Radar evidence](preflight/radar_evidence.json) remain separate reference files.

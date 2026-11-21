@@ -1,0 +1,198 @@
+{
+  "rows": 37352,
+  "columns": 16,
+  "first_date": "2017-11-14",
+  "last_date": "2018-06-14",
+  "observed_dates": 205,
+  "calendar_dates": 213,
+  "missing_dates": [
+    "2018-01-10",
+    "2018-01-11",
+    "2018-04-08",
+    "2018-04-09",
+    "2018-04-10",
+    "2018-04-11",
+    "2018-04-12",
+    "2018-04-13"
+  ],
+  "thin_dates": {
+    "2018-03-15": 56,
+    "2018-05-14": 49,
+    "2018-05-15": 92
+  },
+  "min_obs_for_day": 100,
+  "invalid_ids": {
+    "#NAME?": 511,
+    "#VALUE!": 7
+  },
+  "valid_id_rows": 36834,
+  "duplicate_valid_video_dates": 4569,
+  "valid_video_date_rows": 32265,
+  "first_observed_valid_video_ids": 16305,
+  "first_observed_on_first_archive_day": 197,
+  "clamped_negative_day_lag": 0,
+  "warmup_excluded": 2560,
+  "right_censored_after_warmup": 440,
+  "gap_excluded_after_warmup_and_right": 4502,
+  "removed_excluded_after_other_filters": 1,
+  "eligible_videos": 8802,
+  "eligible_positives": 2339,
+  "eligible_rows_with_incomplete_channel_lookback": 4526,
+  "categories": 17,
+  "channel_names": 1422,
+  "min_dedup_daily_rows": 49,
+  "max_dedup_daily_rows": 200,
+  "sha256": {
+    "INvideos.csv": "008313f3feb80dc94cbd3112437dfc9b4ab6a5c7bd5c892ab3c85e6582137b29",
+    "IN_category_id.json": "f857cd2b580ebe12e5b290f331fe2aac21ae4200ced4c9e03a317de47100752f"
+  },
+  "forecast": {
+    "folds": [
+      {
+        "start": "2018-02-05",
+        "end": "2018-02-25",
+        "train": 3040,
+        "val": 1737,
+        "positives": 427,
+        "metrics": {
+          "category_prior": {
+            "ap": 0.32182119483992194,
+            "brier": 0.1781487866845198,
+            "roc_auc": 0.6165328852101472
+          },
+          "early_views_age": {
+            "ap": 0.46991102692581044,
+            "brier": 0.16825911570913665,
+            "roc_auc": 0.7392763287269607
+          },
+          "plus_engagement_channel": {
+            "ap": 0.5421445990251814,
+            "brier": 0.1534495365356313,
+            "roc_auc": 0.7948298979208752
+          }
+        }
+      },
+      {
+        "start": "2018-02-26",
+        "end": "2018-03-18",
+        "train": 4634,
+        "val": 744,
+        "positives": 160,
+        "metrics": {
+          "category_prior": {
+            "ap": 0.3011899846926181,
+            "brier": 0.16442294505069166,
+            "roc_auc": 0.6181506849315069
+          },
+          "early_views_age": {
+            "ap": 0.47789140416913434,
+            "brier": 0.16544031023784894,
+            "roc_auc": 0.7546446917808219
+          },
+          "plus_engagement_channel": {
+            "ap": 0.5271727391517661,
+            "brier": 0.15773583252363968,
+            "roc_auc": 0.801091609589041
+          }
+        }
+      },
+      {
+        "start": "2018-03-19",
+        "end": "2018-04-15",
+        "train": 6009,
+        "val": 677,
+        "positives": 168,
+        "metrics": {
+          "category_prior": {
+            "ap": 0.3201084688714626,
+            "brier": 0.17945041892880695,
+            "roc_auc": 0.6246199363831977
+          },
+          "early_views_age": {
+            "ap": 0.510594791017799,
+            "brier": 0.15763712588340942,
+            "roc_auc": 0.7613668257086724
+          },
+          "plus_engagement_channel": {
+            "ap": 0.5983782376353519,
+            "brier": 0.14031379277323328,
+            "roc_auc": 0.8223758069042942
+          }
+        }
+      }
+    ],
+    "dev_pooled": {
+      "category_prior": {
+        "ap": 0.32106525003773595,
+        "brier": 0.17519412514361238,
+        "roc_auc": 0.6117438742410839
+      },
+      "early_views_age": {
+        "ap": 0.4691983407552244,
+        "brier": 0.1653179255942996,
+        "roc_auc": 0.7407093230592002
+      },
+      "plus_engagement_channel": {
+        "ap": 0.5380395821752421,
+        "brier": 0.15164336354257707,
+        "roc_auc": 0.7963241312597663
+      }
+    },
+    "final_train": 6686,
+    "cal_window": [
+      "2018-04-23",
+      "2018-05-06"
+    ],
+    "cal": 941,
+    "cal_positives": 240,
+    "test_window": [
+      "2018-05-14",
+      "2018-06-07"
+    ],
+    "test": 1033,
+    "test_positives": 268,
+    "test_channels": 336,
+    "test_eligible_after_gap_guard": true,
+    "test_positive_rate": 0.25943852855759925,
+    "test_constant_brier": 0.19218698847004134,
+    "test_prior": {
+      "ap": 0.3867902117721779,
+      "brier": 0.1772633694617915,
+      "roc_auc": 0.6539508340649693
+    },
+    "test_models": {
+      "early_views_age": {
+        "uncalibrated": {
+          "ap": 0.5205655285179616,
+          "brier": 0.16691318972863267,
+          "roc_auc": 0.7474270802848503
+        },
+        "sigmoid": {
+          "ap": 0.5205655285179616,
+          "brier": 0.16274628460919177,
+          "roc_auc": 0.7474270802848503
+        },
+        "sigmoid_slope": 1.1819395115665434,
+        "top_decile_precision": 0.6153846153846154
+      },
+      "plus_engagement_channel": {
+        "uncalibrated": {
+          "ap": 0.5908826722692762,
+          "brier": 0.14592070153210362,
+          "roc_auc": 0.8238610867232465
+        },
+        "sigmoid": {
+          "ap": 0.5908826722692762,
+          "brier": 0.14366417320729,
+          "roc_auc": 0.8238610867232465
+        },
+        "sigmoid_slope": 1.1734659290469684,
+        "top_decile_precision": 0.7019230769230769
+      }
+    },
+    "test_paired_channel_bootstrap_ci": [
+      0.027671433662934113,
+      0.11609185659029639
+    ]
+  }
+}

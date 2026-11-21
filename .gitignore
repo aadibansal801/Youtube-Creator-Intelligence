@@ -1,0 +1,9 @@
+/.venv*/
+/.python/
+/.uv-cache/
+/.scratch/
+/data/
+/artifacts/
+/dist/
+__pycache__/
+.pytest_cache/
