@@ -4,9 +4,10 @@ import logging
 from pathlib import Path
 
 import plotly.graph_objects as go
+from scipy.special import expit
 import streamlit as st
 
-from yci.forecast import CONTRIBUTIONS
+from yci.forecast import CONTRIBUTIONS, first_appearance_features, score_features
 from yci.release import ReleaseValidationError, get_current
 
 ROOT = Path(__file__).resolve().parent
@@ -182,15 +183,51 @@ def replay_page(cases, support):
              f" · {row['observed_days']} of 8 calendar days recorded")
     st.subheader("Score factors")
     st.caption("Factors that raised or lowered this model score relative to the training reference.")
-    values = [row[key] for key in CONTRIBUTIONS]
+    score_factors_chart(row, key="explanation")
+    with st.expander("Category sample support"):
+        st.dataframe(support_table(info), hide_index=True, width="stretch", key="replay-support")
+
+
+def score_factors_chart(factors, *, key):
+    values = [factors[name] for name in CONTRIBUTIONS]
     figure = go.Figure(go.Bar(x=values, y=GROUPS, orientation="h",
                               marker_color=[ACCENT if v >= 0 else ORANGE for v in values],
                               hovertemplate="%{y}: %{x:+.3f} log-odds<extra></extra>"))
     figure.update_yaxes(autorange="reversed")
     figure.update_xaxes(title="Signed contribution to calibrated log-odds", zeroline=True)
-    plot(figure, alt="Four signed score factors relative to the training reference", key="explanation", height=255)
-    with st.expander("Category sample support"):
-        st.dataframe(support_table(info), hide_index=True, width="stretch", key="replay-support")
+    plot(figure, alt="Four signed score factors relative to the training reference", key=key, height=255)
+
+
+def scenario_page(scorer, support):
+    st.header("Try a video")
+    st.caption("Explore a scenario using the model trained on India's 2017–18 Trending chart. "
+               "Enter the details as they would be on the video's first day on that chart.")
+    with st.form("video-scenario"):
+        categories = sorted(scorer["categories"])
+        category = st.selectbox("Video category", categories, index=categories.index("Entertainment"))
+        left, right = st.columns(2)
+        views = left.number_input("Views", min_value=0, value=100_000, step=1, key="scenario-views")
+        age = right.number_input("Days since upload", min_value=0, value=2, step=1)
+        likes = left.number_input("Likes", min_value=0, value=2_500, step=1)
+        comments = right.number_input("Comments", min_value=0, value=100, step=1)
+        ratings_disabled = left.checkbox("Ratings disabled")
+        comments_disabled = right.checkbox("Comments disabled")
+        entries = st.number_input("Channel's new Trending entries in the prior 28 days", min_value=0,
+                                  value=1, step=1, help="Count other videos from this channel that first "
+                                  "appeared on the India Trending chart in that period.")
+        submitted = st.form_submit_button("Estimate persistence", type="primary")
+    if submitted:
+        features = first_appearance_features(views, age, likes, comments, entries,
+                                             comments_disabled, ratings_disabled)
+        logit, factors = score_features(scorer, {"category": category, **features})
+        st.metric("Historical model estimate", percent(float(expit(logit))))
+        st.caption("Estimated chance of appearing on at least three chart days within eight calendar days, "
+                   "including the first appearance day. Treat this as a historical comparison.")
+        if not support[category]["supported"]:
+            st.warning("The archive had too few examples to validate scores for this category on its own.")
+        st.subheader("What moved the score")
+        st.caption("Bars show which details raised or lowered the score relative to the model's training reference.")
+        score_factors_chart(factors, key="scenario-explanation")
 
 
 def calibration_chart(bins, key):
@@ -322,9 +359,11 @@ def main():
     st.caption(f"India chart archive · {date_label(audit['first_date'])} – {date_label(audit['last_date'])}")
     st.caption(f"Release · {identity}")
     weeks, cases = widget_index(identity, release)
-    tabs = st.tabs(["Trend Radar", "Persistence Replay", "Methods"], key="surface", on_change="rerun")
+    tabs = st.tabs(["Trend Radar", "Persistence Replay", "Try a video", "Methods"],
+                  key="surface", on_change="rerun")
     pages = [(radar_page, (weeks, release.evidence["radar"])),
              (replay_page, (cases, release.evidence["forecast"]["category_support"])),
+             (scenario_page, (release.scorer, release.evidence["forecast"]["category_support"])),
              (methods_page, (release,))]
     for tab, (page, inputs) in zip(tabs, pages, strict=True):
         if tab.open:

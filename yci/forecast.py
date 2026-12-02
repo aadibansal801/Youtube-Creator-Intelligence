@@ -43,6 +43,34 @@ class ForecastResult:
     observed: pd.DataFrame
     predictions: list[dict]
     evidence: dict
+    scorer: dict
+
+
+def first_appearance_features(views, age_days, likes, comments, channel_entries,
+                              comments_disabled, ratings_disabled):
+    view_floor = np.maximum(views, 1)
+    return {
+        "log_views": np.log1p(views),
+        "log_age": np.log1p(age_days),
+        "log_like_ratio": np.log1p(1000 * np.where(ratings_disabled, 0, likes) / view_floor),
+        "log_comment_ratio": np.log1p(1000 * np.where(comments_disabled, 0, comments) / view_floor),
+        "log_channel_entries_28d": np.log1p(channel_entries),
+        "comments_disabled": comments_disabled,
+        "ratings_disabled": ratings_disabled,
+    }
+
+
+def score_features(scorer, features):
+    terms = {name: float((features[name] - center) * weight)
+             for name, (center, weight) in scorer["numeric"].items()}
+    factors = {
+        "category_contribution": scorer["categories"][features["category"]],
+        "views_age_contribution": sum(terms[name] for name in AGE),
+        "engagement_contribution": sum(terms[name] for name in (
+            "log_like_ratio", "log_comment_ratio", "comments_disabled", "ratings_disabled")),
+        "channel_history_contribution": terms["log_channel_entries_28d"],
+    }
+    return scorer["reference_logit"] + sum(factors.values()), factors
 
 
 def prepare_forecast(data: Dataset, gap_only=False):
@@ -54,20 +82,17 @@ def prepare_forecast(data: Dataset, gap_only=False):
     gaps = (unusable - dates[0]).days.to_numpy()
     lost = gaps.searchsorted(clock) - gaps.searchsorted(clock - 28)
     available = 28 - lost
-    feature = first[["category", "comments_disabled", "ratings_disabled"]].copy()
-    feature["log_views"] = np.log1p(first.views)
-    feature["log_age"] = np.log1p(first.age_days)
-    feature["log_like_ratio"] = np.log1p(1000 * first.likes.where(~first.ratings_disabled, 0)
-                                        / first.views.clip(lower=1))
-    feature["log_comment_ratio"] = np.log1p(1000 * first.comment_count.where(~first.comments_disabled, 0)
-                                           / first.views.clip(lower=1))
     entries = np.zeros(len(first), dtype=int)
     for positions in first.groupby("channel_title").indices.values():
         days = clock[positions]
         assert np.all(days[:-1] <= days[1:])
         ref = days[~np.isin(days, gaps)]
         entries[positions] = ref.searchsorted(days) - ref.searchsorted(days - 28)
-    feature["log_channel_entries_28d"] = np.log1p(entries * 28 / available.clip(min=1))
+    feature = pd.DataFrame(first_appearance_features(
+        first.views, first.age_days, first.likes, first.comment_count,
+        entries * 28 / available.clip(min=1), first.comments_disabled, first.ratings_disabled),
+        index=first.index)
+    feature["category"] = first.category
     labels = first[["t0", "channel_title"]].copy()
     labels["label_end"] = labels.t0 + pd.Timedelta(days=7)
     snapshots = data.clean[["video_id", "date"]].join(labels[["t0", "label_end"]], on="video_id")
@@ -219,15 +244,25 @@ def build_forecast(data: Dataset, *, gap_only=False) -> ForecastResult:
     b2, platt = models["B2"], calibrators["B2"]
     transform, estimator = b2.steps[0][1], b2.steps[1][1]
     reference = np.asarray(transform.transform(features.loc[fit.index]).mean(axis=0)).ravel()
-    transformed = transform.transform(final)
-    if hasattr(transformed, "toarray"):
-        transformed = transformed.toarray()
     a, b = sigmoid_coefficients(platt)
-    terms = a * estimator.coef_[0] * (transformed - reference)
     baseline_logit = float(a * (estimator.intercept_[0] + estimator.coef_[0] @ reference) + b)
-    grouped = [terms[:, 7:].sum(axis=1), terms[:, :2].sum(axis=1),
-               terms[:, [2, 3, 5, 6]].sum(axis=1), terms[:, 4]]
-    parity = float(np.max(np.abs(baseline_logit + sum(grouped) - logits["B2"])))
+    numeric = [*AGE, *EXTRA]
+    n = len(numeric)
+    weights = a * estimator.coef_[0]
+    scaler = transform.named_transformers_["numeric"]
+    centers = scaler.mean_ + scaler.scale_ * reference[:n]
+    encoded = transform.named_transformers_["category"].categories_[0]
+    category_weights = dict(zip(encoded, weights[n:], strict=True))
+    category_reference = weights[n:] @ reference[n:]
+    scorer = {
+        "reference_logit": baseline_logit,
+        "numeric": {name: [float(center), float(weight)] for name, center, weight in zip(
+            numeric, centers, weights[:n] / scaler.scale_, strict=True)},
+        "categories": {category: float(category_weights.get(category, 0) - category_reference)
+                       for category in data.categories},
+    }
+    scored = [score_features(scorer, row) for row in final.to_dict("records")]
+    parity = float(np.max(np.abs(np.array([logit for logit, _ in scored]) - logits["B2"])))
     if parity > 1e-8:
         raise ForecastGateError("Grouped explanation logit parity failed")
     b0 = prior(features, fit, hold)
@@ -241,7 +276,7 @@ def build_forecast(data: Dataset, *, gap_only=False) -> ForecastResult:
             "observed_days": int(row.observed_days), "outcome": int(row.outcome),
             "margin": float(margins["B2"][index]), "calibrated_logit": float(logits["B2"][index]),
             "reference_logit": baseline_logit,
-            **{name: float(values[index]) for name, values in zip(CONTRIBUTIONS, grouped, strict=True)},
+            **scored[index][1],
         })
     support = {}
     for category in data.categories:
@@ -272,7 +307,7 @@ def build_forecast(data: Dataset, *, gap_only=False) -> ForecastResult:
                 "bootstrap_interval": bootstrap(hold, scores["B1"], scores["B2"]),
                 "reliability": reliability(hold.outcome, scores["B2"]), "category_support": support,
                 "explanation_max_error": parity}
-    return ForecastResult(b2, platt, membership, reference, final, hold, rows, evidence)
+    return ForecastResult(b2, platt, membership, reference, final, hold, rows, evidence, scorer)
 
 
 def audit_date(data, offset):

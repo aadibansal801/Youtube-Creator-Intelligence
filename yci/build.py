@@ -122,6 +122,7 @@ def build(data_dir, output, config_path, private):
                                 "replays.csv": forecast.predictions}
                 for name, rows in rows_by_name.items():
                     write_rows(staging, name, rows)
+                write_json(staging / "scorer.json", forecast.scorer)
                 forecast.evidence["evaluation"] = public_metrics(read_rows(staging / "replays.csv"))
                 write_json(staging / "evidence.json",
                            {"source": SOURCE, "taxonomy_id": radar.taxonomy_id, "audit": {**data.audit, **audit},

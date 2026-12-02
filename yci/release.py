@@ -1,4 +1,4 @@
-"""Schema v2 and the read-only release trust boundary."""
+"""Release schema and the read-only release trust boundary."""
 import csv
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -8,12 +8,12 @@ import re
 
 from scipy.special import expit
 
-from .forecast import CAL, CONTRIBUTIONS, FOLDS, PROBABILITIES, TEST, public_metrics, reliability
+from .forecast import CAL, CONTRIBUTIONS, FEATURES, FOLDS, PROBABILITIES, TEST, public_metrics, reliability
 from .io import digest, fingerprint, read_json
 from .radar import ANCHOR, REASONS
 from .source import SOURCE
 
-VERSION = 2
+VERSION = 3
 ROOT = Path(__file__).resolve().parents[1]
 HEX = re.compile(r"[a-f0-9]{64}")
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -42,7 +42,7 @@ SCHEMAS = {
                     **{name: "float" for name in CONTRIBUTIONS}},
 }
 KEYS = {"coverage.csv": ("date",), "topic_week.csv": ("week_start", "topic_id"), "replays.csv": ("case_id",)}
-ARTIFACTS = {*SCHEMAS, "evidence.json"}
+ARTIFACTS = {*SCHEMAS, "evidence.json", "scorer.json"}
 MANIFEST_FIELDS = {"schema_version", "source", "configuration", "configuration_hash", "taxonomy_id",
                    "build_revision", "code_hash", "dependency_lock_hash", "runtime", "artifacts"}
 CREDENTIAL = re.compile(r"AIza[A-Za-z0-9_-]{35}|(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{20,}"
@@ -61,6 +61,7 @@ class Release:
     weeks: list[dict]
     replays: list[dict]
     evidence: dict
+    scorer: dict
 
 
 def require(condition, reason):
@@ -434,11 +435,23 @@ def validate(directory, *, expected_id=None, check_runtime=True):
         dates = verify_coverage(coverage, evidence["audit"])
         verify_weeks(weeks, dates, manifest, radar)
         verify_replays(rows, forecast)
+        scorer = read_json(directory / "scorer.json")
+        fields(scorer, {"reference_logit", "numeric", "categories"})
+        fields(scorer["numeric"], set(FEATURES) - {"category"})
+        fields(scorer["categories"], set(forecast["category_support"]))
+        require(manifest["artifacts"]["scorer.json"]["rows"] == 1
+                and finite(scorer["reference_logit"])
+                and close(scorer["reference_logit"], rows[0]["reference_logit"])
+                and all(isinstance(term, list) and len(term) == 2 and all(map(finite, term))
+                        for term in scorer["numeric"].values())
+                and all(map(finite, scorer["categories"].values()))
+                and all(close(scorer["categories"][r["category"]], r["category_contribution"])
+                        for r in rows), "Invalid scenario scorer")
     except ReleaseValidationError:
         raise
     except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError, csv.Error) as error:
         raise ReleaseValidationError("Malformed or unavailable release artifacts") from error
-    return Release(manifest, coverage, weeks, rows, evidence)
+    return Release(manifest, coverage, weeks, rows, evidence, scorer)
 
 
 def get_current(output):

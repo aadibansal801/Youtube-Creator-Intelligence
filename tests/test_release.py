@@ -89,6 +89,25 @@ def test_app_from_portable_release_and_filters(tmp_path, real_release):
     assert len(app.get("plotly_chart")) == 4
 
 
+def test_video_scenario_scores_inputs_from_portable_release(tmp_path, real_release):
+    top, _ = portable(tmp_path, real_release)
+    app = AppTest.from_file(str(top / "app.py"), default_timeout=25).run()
+    app.session_state["surface"] = "Try a video"
+    app.run()
+    assert not app.metric
+    app.button[0].click().run()
+    assert not app.exception and not app.error
+    assert app.metric[0].label == "Historical model estimate"
+    initial = app.metric[0].value
+    assert len(app.get("plotly_chart")) == 1
+    app.number_input(key="scenario-views").set_value(10_000)
+    app.button[0].click().run()
+    assert app.metric[0].value != initial
+    app.selectbox[0].set_value("Gaming")
+    app.button[0].click().run()
+    assert app.metric and any("too few examples" in item.value for item in app.warning)
+
+
 def test_cold_failure_pinning_and_rollback(tmp_path, real_release):
     top, path = portable(tmp_path, real_release)
     output = top / "artifacts"

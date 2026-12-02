@@ -2,6 +2,8 @@
 
 Replay the historical India YouTube Trending archive from 14 November 2017 to 14 June 2018. Trend Radar compares the share of observed new entrants across weeks. Persistence Replay shows historical pooled-model scores, outcomes and signed score factors for replay cases with source identifiers omitted. Methods shows the source and coverage audit, retrospective benchmark, calibration and topic review.
 
+Use **Try a video** to enter a scenario for a video at its first chart appearance. The historical model estimates the chance of appearing on at least three of the first eight days and shows what raised or lowered the score. Rebuild older bundles to include the scenario scorer.
+
 ## Build from the source
 
 Use Python 3.12 from the project directory.
